@@ -13,9 +13,19 @@ public class PlayerController : NetworkBehaviour
     [Header("Runner System")]
     private Vector3 currentCheckpoint; 
 
+    [Header("Audio SFX")]
+    [SerializeField] private AudioClip runSFX;   // Masukkan file audio langkah kaki[cite: 14]
+    [SerializeField] private AudioClip jumpSFX;  // Masukkan file audio lompatan[cite: 13]
+
+    private AudioSource runAudioSource;
+    private AudioSource actionAudioSource;
+
     public override void OnNetworkSpawn()
     {
         base.OnNetworkSpawn();
+        AudioSource[] sources = GetComponents<AudioSource>();
+        runAudioSource = sources[0];    // Speaker 1 untuk lari
+        actionAudioSource = sources[1]; // Speaker 2 untuk lompat
 
         rb = GetComponent<Rigidbody2D>();
         currentCheckpoint = transform.position;
@@ -59,26 +69,26 @@ public class PlayerController : NetworkBehaviour
 
     private void Update()
     {
-        // ==========================================
-        // LOGIKA KONTROL CLIENT (THE RUNNER)
-        // ==========================================
-        if (!IsOwner) return;
+        // Jika bukan karakter milik pemain ini ATAU jika pemain ini adalah Operator, jangan jalan!
+        if (!IsOwner || IsServer) return;
 
         horizontalInput = Input.GetAxisRaw("Horizontal");
 
         if (Input.GetButtonDown("Jump") || Input.GetKeyDown(KeyCode.Space))
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
+            actionAudioSource.PlayOneShot(jumpSFX);
         }
+
+        HandleAudio();
     }
 
     private void FixedUpdate()
     {
-        if (!IsOwner || rb == null) return;
+        if (!IsOwner || IsServer || rb == null) return;
 
         rb.linearVelocity = new Vector2(horizontalInput * moveSpeed, rb.linearVelocity.y);
     }
-
     // --- MEKANIK HAZARD (SISTEM PENALTI WAKTU) ---
     private void OnTriggerEnter2D(Collider2D collision)
     {
@@ -102,5 +112,32 @@ public class PlayerController : NetworkBehaviour
     {
         transform.position = currentCheckpoint;
         rb.linearVelocity = Vector2.zero; 
+    }
+
+    private void HandleAudio()
+    {
+        // Mengecek apakah pemain menekan tombol maju/mundur
+        bool isMoving = Mathf.Abs(horizontalInput) > 0.1f;
+        
+        // Mengecek apakah karakter sedang tidak melompat/jatuh (kecepatan vertikal nyaris nol)
+        bool isOnGround = Mathf.Abs(rb.linearVelocity.y) < 0.01f;
+        
+        if (isMoving && isOnGround)
+        {
+            // Memainkan suara lari jika karakter sedang bergerak dan berada di tanah
+            if (!runAudioSource.isPlaying || runAudioSource.clip != runSFX)
+            {
+                runAudioSource.clip = runSFX;
+                runAudioSource.loop = true; 
+                runAudioSource.Play();
+            }
+        }
+        else
+        {
+            if (runAudioSource.clip == runSFX && runAudioSource.isPlaying)
+            {
+                runAudioSource.Stop();
+            }
+        }
     }
 }

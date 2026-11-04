@@ -13,6 +13,16 @@ public class TerminalManager : NetworkBehaviour
     // Menyesuaikan dengan gaya direktori username pada gambar referensi
     private string promptPrefix = @"C:\Users\Haris>"; 
 
+    [Header("Audio SFX")]
+    [SerializeField] private AudioClip typingSFX;    // Audio ketikan[cite: 18]
+    [SerializeField] private AudioClip laserSFX;     // Audio laser mati[cite: 16]
+    [SerializeField] private AudioClip gateSFX;      // Audio gerbang terbuka[cite: 15]
+    [SerializeField] private AudioClip platformSFX;  // Audio spawn hologram[cite: 17]
+    private AudioSource terminalAudio;
+
+    private float typingTimer = 0f;
+    private float stopTypingDelay = 0.15f;
+    
     private void Awake()
     {
         if (Instance == null) Instance = this;
@@ -22,6 +32,9 @@ public class TerminalManager : NetworkBehaviour
     {
         if (IsServer) // Terminal hanya berfungsi di layar Host (The Operator)
         {
+            terminalAudio = GetComponent<AudioSource>();
+
+            commandInput.onValueChanged.AddListener(PlayTypingSound);
             // Mendaftarkan event saat tombol "Enter" ditekan setelah mengetik
             commandInput.onSubmit.AddListener(OnCommandSubmitted);
             
@@ -30,6 +43,46 @@ public class TerminalManager : NetworkBehaviour
         }
     }
 
+    private void Update()
+    {
+        if (!IsServer || terminalAudio == null) return;
+
+        // Jika suara ketikan sedang berbunyi
+        if (terminalAudio.isPlaying && terminalAudio.clip == typingSFX)
+        {
+            if (typingTimer > 0)
+            {
+                typingTimer -= Time.deltaTime; // Kurangi timer
+            }
+            else
+            {
+                terminalAudio.Stop(); // Hentikan suara paksa jika berhenti ngetik!
+            }
+        }
+    }
+
+    private void PlayTypingSound(string text)
+    {
+        if (terminalAudio == null || typingSFX == null) return;
+
+        // Jika input dikosongkan (misal karena baru menekan Enter)
+        if (string.IsNullOrEmpty(text))
+        {
+            terminalAudio.Stop();
+            return;
+        }
+
+        typingTimer = stopTypingDelay; // Reset timer setiap kali menekan huruf baru
+
+        // Putar audio jika belum berbunyi
+        if (!terminalAudio.isPlaying || terminalAudio.clip != typingSFX)
+        {
+            terminalAudio.clip = typingSFX;
+            terminalAudio.loop = true; // Di-loop agar nyambung kalau ngetiknya panjang
+            terminalAudio.Play();
+        }
+    }
+    
     // Fungsi untuk mencetak teks ke layar Terminal
     public void PrintLog(string message)
     {
@@ -57,16 +110,19 @@ public class TerminalManager : NetworkBehaviour
         if (cmd == "erase the laser")
         {
             EraseAllHazards();
-            PrintLog("<color=green>[Terminal]</color> Executed: Laser obstacle erased from the system.");
+            PlayEnvironmentSFXClientRpc("laser");
+            PrintLog("<color=green>[Terminal]</color> Executed: Laser obstacle erased.");
         }
         else if (cmd == "open gate")
         {
             OpenGate();
+            PlayEnvironmentSFXClientRpc("gate");
             PrintLog("<color=green>[Terminal]</color> Access Granted: Gate opened.");
         }
         else if (cmd == "spawn platform")
         {
             SpawnPlatforms();
+            PlayEnvironmentSFXClientRpc("platform");
             PrintLog("<color=green>[Terminal]</color> Executed: Hologram platform activated.");
         }
         else
@@ -108,6 +164,27 @@ public class TerminalManager : NetworkBehaviour
         foreach (HologramPlatform platform in platforms)
         {
             platform.ActivatePlatform();
+        }
+    }
+
+    // Fungsi Jaringan untuk membunyikan efek ke semua pemain (Runner & Operator)
+    [ClientRpc]
+    private void PlayEnvironmentSFXClientRpc(string obstacleType)
+    {
+        // Jika terminalAudio di layar Client belum terambil, ambil komponennya
+        if (terminalAudio == null) terminalAudio = GetComponent<AudioSource>();
+
+        switch (obstacleType)
+        {
+            case "laser":
+                terminalAudio.PlayOneShot(laserSFX);
+                break;
+            case "gate":
+                terminalAudio.PlayOneShot(gateSFX);
+                break;
+            case "platform":
+                terminalAudio.PlayOneShot(platformSFX);
+                break;
         }
     }
 }
