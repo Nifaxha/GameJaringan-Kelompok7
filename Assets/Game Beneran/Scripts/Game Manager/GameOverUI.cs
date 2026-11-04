@@ -27,6 +27,19 @@ public class GameOverUI : MonoBehaviour
         });
     }
 
+    // Dipanggil saat tombol [ MAIN MENU ] ditekan
+    public void OnMainMenuButtonClicked()
+    {
+        // 1. Putuskan koneksi jaringan (Host/Client) secara bersih
+        if (NetworkManager.Singleton != null)
+        {
+            NetworkManager.Singleton.Shutdown();
+        }
+
+        // 2. Reload Scene agar seluruh variabel jaringan, UI, dan Player Object ter-reset 100% ke kondisi awal
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
     private void HandleGameOver(bool isWin)
     {
         gameOverPanel.SetActive(true);
@@ -40,6 +53,16 @@ public class GameOverUI : MonoBehaviour
         {
             statusText.text = "SYSTEM OVERLOAD\n(Time's Up)";
             statusText.color = Color.red;
+        }
+    }
+
+    // Dipanggil saat tombol [ RESTART ] ditekan
+    public void OnRestartButtonClicked()
+    {
+        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer)
+        {
+            // Jika Host yang menekan Restart, muat ulang scene untuk seluruh pemain yang terhubung
+            NetworkManager.Singleton.SceneManager.LoadScene(SceneManager.GetActiveScene().name, LoadSceneMode.Single);
         }
     }
 

@@ -112,16 +112,48 @@ public class GameManager : NetworkBehaviour
         }
     }
 
-    public void DeductTime(float penalty)
+    public void DeductTime(float amount)
     {
-        if (!IsServer || gameState.Value != State.Gameplay) return;
-        systemTimer.Value = Mathf.Max(0, systemTimer.Value - penalty);
+        if (!IsServer) return; // Hanya Server (Operator) yang memproses waktu
+
+        systemTimer.Value -= amount;
+        
+        // Konversi sisa waktu dari detik ke format Menit:Detik
+        float remainingSeconds = Mathf.Max(0, systemTimer.Value);
+        int minutes = Mathf.FloorToInt(remainingSeconds / 60f);
+        int seconds = Mathf.FloorToInt(remainingSeconds % 60f);
+        string formattedTime = string.Format("{0:00}:{1:00}", minutes, seconds);
+
+        // 1. Kirim pesan merah & update waktu dalam format menit ke Terminal Operator
+        if (TerminalManager.Instance != null)
+        {
+            TerminalManager.Instance.PrintLog($"<color=red>[Terminal] WARNING: Runner hit a hazard! -{amount}s.</color>");
+            TerminalManager.Instance.PrintLog($"<color=yellow>[Terminal] SYSTEM UPDATE: Time remaining: {formattedTime}</color>");
+        }
+
+        if (systemTimer.Value <= 0)
+        {
+            TriggerGameOver(false);
+        }
     }
 
+    // Fungsi ini dipanggil saat The Runner menyentuh kotak hijau (Mainframe)
+    public void GameWin()
+    {
+        if (!IsServer) return;
+
+        // 1. Ubah status game menjadi GameOver (Menang)
+        TriggerGameOver(true);
+
+        // 2. Kirim nilai sisa waktu ke SEMUA pemain (Operator & Runner) via ClientRpc
+        GameWinClientRpc(systemTimer.Value);
+    }
     public void RunnerReachedMainframe()
     {
         if (!IsServer || gameState.Value != State.Gameplay) return;
-        TriggerGameOver(true);
+        
+        // UBAH: Panggil GameWin() agar proses perhitungan dan penyimpanan skor berjalan!
+        GameWin(); 
     }
 
     private void TriggerGameOver(bool isWin)
@@ -134,5 +166,23 @@ public class GameManager : NetworkBehaviour
     private void NotifyGameOverClientRpc(bool isWin)
     {
         OnGameOver?.Invoke(isWin);
+    }
+
+    [ClientRpc]
+    private void GameWinClientRpc(float finalTime)
+    {
+        // PERBAIKAN UTAMA:
+        // Jalankan penyimpanan PlayerPrefs di masing-masing perangkat (baik Operator maupun Runner)
+        float currentHighScore = PlayerPrefs.GetFloat("HighScore", 0f);
+
+        if (finalTime > currentHighScore)
+        {
+            PlayerPrefs.SetFloat("HighScore", finalTime);
+        }
+
+        PlayerPrefs.SetFloat("LastScore", finalTime);
+        
+        // PAKSA SIMPAN KE DISK/PENYIMPANAN PERANGKAT
+        PlayerPrefs.Save();
     }
 }

@@ -38,6 +38,13 @@ public class TerminalManager : NetworkBehaviour
             // Mendaftarkan event saat tombol "Enter" ditekan setelah mengetik
             commandInput.onSubmit.AddListener(OnCommandSubmitted);
             
+            // Asumsikan GameManager Anda menggunakan nama Instance untuk mengambil maxTime
+            float startTime = 300f; // Ganti dengan GameManager.Instance.maxTime milik Anda
+            int startMinutes = Mathf.FloorToInt(startTime / 60f);
+
+            PrintLog($"<color=yellow>[Terminal]</color> System connected. Initial Time Limit: {startMinutes} Minutes.");
+            PrintLog("<color=yellow>[Terminal]</color> Waiting for Runner telemetry...");
+
             PrintLog("<color=yellow>[Terminal]</color> System connected. Waiting for Runner telemetry...");
             commandInput.ActivateInputField();
         }
