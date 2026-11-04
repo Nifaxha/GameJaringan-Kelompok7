@@ -1,7 +1,7 @@
 using System;
 using Unity.Netcode;
 using UnityEngine;
-using TMPro; // Wajib ditambahkan untuk memanggil UI TextMeshPro
+using TMPro;
 
 public class GameManager : NetworkBehaviour
 {
@@ -21,7 +21,6 @@ public class GameManager : NetworkBehaviour
     [Header("Match Settings")]
     [SerializeField] private float countdownTimer = 3f;
 
-    // --- TAMBAHAN REFERENSI UI TIMER ---
     [Header("UI References")]
     [SerializeField] private TextMeshProUGUI timerText;
     public GameObject terminalPanel; 
@@ -44,7 +43,6 @@ public class GameManager : NetworkBehaviour
             OnGameStateChanged?.Invoke(newState);
         };
 
-        // --- Mendaftarkan Listener Timer & Inisialisasi Teks ---
         systemTimer.OnValueChanged += OnTimerChanged;
         UpdateTimerUI(systemTimer.Value);
 
@@ -54,14 +52,12 @@ public class GameManager : NetworkBehaviour
         }
     }
 
-    // --- Mencabut Listener saat objek hancur (Mencegah Error) ---
     public override void OnNetworkDespawn()
     {
         base.OnNetworkDespawn();
         systemTimer.OnValueChanged -= OnTimerChanged;
     }
 
-    // --- Fungsi Pembaruan UI Timer ---
     private void OnTimerChanged(float previousValue, float newValue)
     {
         UpdateTimerUI(newValue);
@@ -114,17 +110,15 @@ public class GameManager : NetworkBehaviour
 
     public void DeductTime(float amount)
     {
-        if (!IsServer) return; // Hanya Server (Operator) yang memproses waktu
+        if (!IsServer) return;
 
         systemTimer.Value -= amount;
         
-        // Konversi sisa waktu dari detik ke format Menit:Detik
         float remainingSeconds = Mathf.Max(0, systemTimer.Value);
         int minutes = Mathf.FloorToInt(remainingSeconds / 60f);
         int seconds = Mathf.FloorToInt(remainingSeconds % 60f);
         string formattedTime = string.Format("{0:00}:{1:00}", minutes, seconds);
 
-        // 1. Kirim pesan merah & update waktu dalam format menit ke Terminal Operator
         if (TerminalManager.Instance != null)
         {
             TerminalManager.Instance.PrintLog($"<color=red>[Terminal] WARNING: Runner hit a hazard! -{amount}s.</color>");
@@ -137,22 +131,17 @@ public class GameManager : NetworkBehaviour
         }
     }
 
-    // Fungsi ini dipanggil saat The Runner menyentuh kotak hijau (Mainframe)
     public void GameWin()
     {
         if (!IsServer) return;
 
-        // 1. Ubah status game menjadi GameOver (Menang)
         TriggerGameOver(true);
-
-        // 2. Kirim nilai sisa waktu ke SEMUA pemain (Operator & Runner) via ClientRpc
         GameWinClientRpc(systemTimer.Value);
     }
+
     public void RunnerReachedMainframe()
     {
         if (!IsServer || gameState.Value != State.Gameplay) return;
-        
-        // UBAH: Panggil GameWin() agar proses perhitungan dan penyimpanan skor berjalan!
         GameWin(); 
     }
 
@@ -171,18 +160,12 @@ public class GameManager : NetworkBehaviour
     [ClientRpc]
     private void GameWinClientRpc(float finalTime)
     {
-        // PERBAIKAN UTAMA:
-        // Jalankan penyimpanan PlayerPrefs di masing-masing perangkat (baik Operator maupun Runner)
-        float currentHighScore = PlayerPrefs.GetFloat("HighScore", 0f);
+        // PERBAIKAN MODUL 11:
+        // Konversi sisa waktu (float) menjadi Integer Match Score
+        int matchScore = Mathf.FloorToInt(Mathf.Max(0, finalTime));
 
-        if (finalTime > currentHighScore)
-        {
-            PlayerPrefs.SetFloat("HighScore", finalTime);
-        }
-
-        PlayerPrefs.SetFloat("LastScore", finalTime);
-        
-        // PAKSA SIMPAN KE DISK/PENYIMPANAN PERANGKAT
+        // Simpan sementara skor match ini agar dapat diakses oleh GameOverUI/ScoreManager
+        PlayerPrefs.SetInt("CURRENT_MATCH_SCORE", matchScore);
         PlayerPrefs.Save();
     }
 }

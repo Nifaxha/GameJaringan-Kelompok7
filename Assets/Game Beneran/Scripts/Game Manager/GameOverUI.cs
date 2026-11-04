@@ -8,6 +8,11 @@ public class GameOverUI : MonoBehaviour
 {
     [SerializeField] private GameObject gameOverPanel;
     [SerializeField] private TextMeshProUGUI statusText;
+    
+    // --- TAMBAHAN MODUL 11 ---
+    [SerializeField] private TextMeshProUGUI matchScoreText;
+    [SerializeField] private TextMeshProUGUI highScoreText;
+    
     [SerializeField] private Button restartButton;
 
     private void Start()
@@ -19,12 +24,15 @@ public class GameOverUI : MonoBehaviour
             GameManager.Instance.OnGameOver += HandleGameOver;
         }
 
-        restartButton.onClick.AddListener(() =>
+        if (restartButton != null)
         {
-            // Shutdown network koneksi dan muat ulang scene
-            NetworkManager.Singleton.Shutdown();
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-        });
+            restartButton.onClick.AddListener(() =>
+            {
+                // Shutdown network koneksi dan muat ulang scene
+                NetworkManager.Singleton.Shutdown();
+                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            });
+        }
     }
 
     // Dipanggil saat tombol [ MAIN MENU ] ditekan
@@ -53,6 +61,31 @@ public class GameOverUI : MonoBehaviour
         {
             statusText.text = "SYSTEM OVERLOAD\n(Time's Up)";
             statusText.color = Color.red;
+        }
+
+        // --- EKSEKUSI INTEGRASI MODUL 11 ---
+        // 1. Ambil skor match terkini dari PlayerPrefs
+        int currentMatchScore = PlayerPrefs.GetInt("CURRENT_MATCH_SCORE", 0);
+
+        if (matchScoreText != null)
+        {
+            matchScoreText.text = $"Match Score: {currentMatchScore}";
+        }
+
+        // 2. Simpan skor match ke backend
+        if (ScoreManager.Instance != null)
+        {
+            ScoreManager.Instance.SaveCurrentScore(currentMatchScore, () =>
+            {
+                // 3. Setelah simpan selesai, panggil rekor skor tertinggi dari SQLite
+                ScoreManager.Instance.GetPersonalHighScore((retrievedHighScore) =>
+                {
+                    if (highScoreText != null)
+                    {
+                        highScoreText.text = $"Personal High Score: {retrievedHighScore}";
+                    }
+                });
+            });
         }
     }
 
