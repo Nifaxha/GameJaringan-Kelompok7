@@ -160,12 +160,20 @@ public class GameManager : NetworkBehaviour
     [ClientRpc]
     private void GameWinClientRpc(float finalTime)
     {
-        // PERBAIKAN MODUL 11:
-        // Konversi sisa waktu (float) menjadi Integer Match Score
-        int matchScore = Mathf.FloorToInt(Mathf.Max(0, finalTime));
-
-        // Simpan sementara skor match ini agar dapat diakses oleh GameOverUI/ScoreManager
-        PlayerPrefs.SetInt("CURRENT_MATCH_SCORE", matchScore);
+        // Simpan skor lokal (PlayerPrefs)
+        float currentHighScore = PlayerPrefs.GetFloat("HighScore", 0f);
+        if (finalTime > currentHighScore)
+        {
+            PlayerPrefs.SetFloat("HighScore", finalTime);
+        }
+        PlayerPrefs.SetFloat("LastScore", finalTime);
         PlayerPrefs.Save();
+
+        // Kirim sisa waktu (dibulatkan ke integer) ke backend REST API
+        int finalScoreInt = Mathf.RoundToInt(finalTime);
+        if (ScoreManager.Instance != null)
+        {
+            ScoreManager.Instance.SaveCurrentScore(finalScoreInt);
+        }
     }
 }

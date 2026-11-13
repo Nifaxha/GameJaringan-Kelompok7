@@ -14,8 +14,8 @@ private void Start()
 {
     // TEMPORARY FOR TESTING MODUL 11:
     // Paksa simpan User ID = 1 ke PlayerPrefs
-    PlayerPrefs.SetInt("ACTIVE_USER_ID", 1);
-    PlayerPrefs.Save();
+    // PlayerPrefs.SetInt("ACTIVE_USER_ID", 1);
+    // PlayerPrefs.Save();
 
     int currentUserId = PlayerPrefs.GetInt("ACTIVE_USER_ID", -1);
     Debug.Log($"[CHECK PLAYERPREFS] Active User ID: {currentUserId}");
@@ -23,8 +23,15 @@ private void Start()
 
     private void Awake()
     {
-        if (Instance == null) Instance = this;
-        else Destroy(gameObject);
+        if (Instance == null)
+        {
+            Instance = this;
+            DontDestroyOnLoad(gameObject);
+        }
+        else
+        {
+            Destroy(gameObject);
+        }
     }
 
     // Method 1: Mengirim skor pertandingan terkini ke backend
