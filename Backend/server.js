@@ -4,6 +4,7 @@ const db = require("./database"); // <--- 1. TAMBAHAN: Impor koneksi database SQ
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const activeSessions = new Set();
 
 // Middleware
 app.use(cors()); // Menerima request dari client Unity
@@ -61,7 +62,6 @@ app.get("/api/score/highscore/:userId", (req, res) => {
       });
     }
 
-    // Jika pemain belum pernah memiliki skor, kembalikan 0
     const personalHighScore = row && row.highScore !== null ? row.highScore : 0;
     console.log(
       `[HIGH SCORE FETCH] UserID: ${userId}, HighScore: ${personalHighScore}`,
@@ -76,9 +76,8 @@ app.get("/api/score/highscore/:userId", (req, res) => {
 
 // ENDPOINT REGISTER
 app.post("/api/register", (req, res) => {
-  const { username, password } = req.body;
+  const { username, password } = req.body; // Pastikan baris ini ada di paling atas
 
-  // Validasi sederhana
   if (!username || !password) {
     return res
       .status(400)
@@ -89,12 +88,16 @@ app.post("/api/register", (req, res) => {
 
   db.run(sql, [username, password], function (err) {
     if (err) {
-      // Jika err.code adalah SQLITE_CONSTRAINT, berarti username sudah dipakai
       return res.status(400).json({
         status: "error",
         message: "Username tersebut sudah terpakai.",
       });
     }
+
+    console.log(
+      `[REGISTER SUCCESS] User baru terdaftar: ${username} (ID: ${this.lastID})`,
+    );
+
     res
       .status(200)
       .json({ status: "success", userId: this.lastID, username: username });
@@ -114,7 +117,14 @@ app.post("/api/login", (req, res) => {
         .json({ status: "error", message: "Terjadi kesalahan server." });
     }
     if (row) {
-      // Login sukses
+      if (activeSessions.has(row.id)) {
+        return res.status(403).json({
+          status: "error",
+          message: "Akun ini sedang digunakan di perangkat lain!",
+        });
+      }
+      activeSessions.add(row.id);
+      console.log(`[LOGIN SUCCESS] User login: ${username} (ID: ${row.id})`);
       res
         .status(200)
         .json({ status: "success", userId: row.id, username: row.username });

@@ -36,6 +36,7 @@ public class GameOverUI : MonoBehaviour
     }
 
     // Dipanggil saat tombol [ MAIN MENU ] ditekan
+    // Dipanggil saat tombol [ MAIN MENU ] ditekan
     public void OnMainMenuButtonClicked()
     {
         // 1. Putuskan koneksi jaringan (Host/Client) secara bersih
@@ -44,8 +45,8 @@ public class GameOverUI : MonoBehaviour
             NetworkManager.Singleton.Shutdown();
         }
 
-        // 2. Reload Scene agar seluruh variabel jaringan, UI, dan Player Object ter-reset 100% ke kondisi awal
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        // 2. Kembali ke MainMenuScene (LoginPanel tidak akan muncul lagi)
+        SceneManager.LoadScene("Main Menu");
     }
 
     private void HandleGameOver(bool isWin)

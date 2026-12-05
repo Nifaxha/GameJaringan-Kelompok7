@@ -38,6 +38,12 @@ public class GameManager : NetworkBehaviour
     {
         base.OnNetworkSpawn();
 
+        // Nyalakan layar CMD khusus untuk Host (Operator), sembunyikan untuk Client (Runner)
+        if (terminalPanel != null)
+        {
+            terminalPanel.SetActive(IsServer);
+        }
+
         gameState.OnValueChanged += (oldState, newState) =>
         {
             OnGameStateChanged?.Invoke(newState);
@@ -148,19 +154,23 @@ public class GameManager : NetworkBehaviour
     private void TriggerGameOver(bool isWin)
     {
         gameState.Value = State.GameOver;
-        NotifyGameOverClientRpc(isWin);
+        NotifyGameOverClientRpc(isWin, Mathf.Max(0f, systemTimer.Value));
     }
 
     [ClientRpc]
-    private void NotifyGameOverClientRpc(bool isWin)
+    private void NotifyGameOverClientRpc(bool isWin, float remainingTime)
     {
+        int finalScoreInt = isWin ? Mathf.RoundToInt(remainingTime) : 0;
+        PlayerPrefs.SetInt("CURRENT_MATCH_SCORE", finalScoreInt);
+        PlayerPrefs.Save();
+
         OnGameOver?.Invoke(isWin);
     }
 
     [ClientRpc]
     private void GameWinClientRpc(float finalTime)
     {
-        // Simpan skor lokal (PlayerPrefs)
+        // Simpan skor lokal (PlayerPrefs) untuk kebutuhan UI Main Menu
         float currentHighScore = PlayerPrefs.GetFloat("HighScore", 0f);
         if (finalTime > currentHighScore)
         {
@@ -168,12 +178,6 @@ public class GameManager : NetworkBehaviour
         }
         PlayerPrefs.SetFloat("LastScore", finalTime);
         PlayerPrefs.Save();
-
-        // Kirim sisa waktu (dibulatkan ke integer) ke backend REST API
-        int finalScoreInt = Mathf.RoundToInt(finalTime);
-        if (ScoreManager.Instance != null)
-        {
-            ScoreManager.Instance.SaveCurrentScore(finalScoreInt);
-        }
+        // SaveCurrentScore tidak perlu dipanggil lagi di sini karena sudah ditangani oleh GameOverUI
     }
 }

@@ -8,18 +8,21 @@ public class ScoreManager : MonoBehaviour
 {
     public static ScoreManager Instance { get; private set; }
 
+    // Simpan sesi di RAM per-instance (tidak bentrok antar window di 1 PC)
+    public static int ActiveUserId = -1;
+    public static string ActiveUsername = "";
+
     [SerializeField] private string baseURL = "http://localhost:5000/api";
 
-private void Start()
-{
-    // TEMPORARY FOR TESTING MODUL 11:
-    // Paksa simpan User ID = 1 ke PlayerPrefs
-    // PlayerPrefs.SetInt("ACTIVE_USER_ID", 1);
-    // PlayerPrefs.Save();
+    private void Start()
+    {
+        // TEMPORARY FOR TESTING MODUL 11:
+        // Paksa simpan User ID = 1 ke PlayerPrefs
+        // PlayerPrefs.SetInt("ACTIVE_USER_ID", 1);
+        // PlayerPrefs.Save();
 
-    int currentUserId = PlayerPrefs.GetInt("ACTIVE_USER_ID", -1);
-    Debug.Log($"[CHECK PLAYERPREFS] Active User ID: {currentUserId}");
-}
+        Debug.Log($"[CHECK SESSION] Active User ID: {ActiveUserId}");
+    }
 
     private void Awake()
     {
@@ -37,15 +40,14 @@ private void Start()
     // Method 1: Mengirim skor pertandingan terkini ke backend
     public void SaveCurrentScore(int finalScore, Action onComplete = null)
     {
-        int activeUserId = PlayerPrefs.GetInt("ACTIVE_USER_ID", -1);
-        if (activeUserId == -1)
+        if (ActiveUserId == -1)
         {
             Debug.LogWarning("[ScoreManager] Tidak ada active user session.");
             onComplete?.Invoke();
             return;
         }
 
-        StartCoroutine(SendScoreRequest(activeUserId, finalScore, onComplete));
+        StartCoroutine(SendScoreRequest(ActiveUserId, finalScore, onComplete));
     }
 
     private IEnumerator SendScoreRequest(int userId, int score, Action onComplete)
@@ -79,14 +81,13 @@ private void Start()
     // Method 2: Meminta skor tertinggi pemain dari backend (SQL MAX)
     public void GetPersonalHighScore(Action<int> onCallback)
     {
-        int activeUserId = PlayerPrefs.GetInt("ACTIVE_USER_ID", -1);
-        if (activeUserId == -1)
+        if (ActiveUserId == -1)
         {
             onCallback?.Invoke(0);
             return;
         }
 
-        StartCoroutine(FetchHighScoreRequest(activeUserId, onCallback));
+        StartCoroutine(FetchHighScoreRequest(ActiveUserId, onCallback));
     }
 
     private IEnumerator FetchHighScoreRequest(int userId, Action<int> onCallback)

@@ -1,6 +1,7 @@
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 using TMPro;
 
 public class NetworkManagerUI : MonoBehaviour
@@ -77,8 +78,8 @@ public class NetworkManagerUI : MonoBehaviour
 
         if (NetworkManager.Singleton.StartHost())
         {
-            // Berhasil start host, sembunyikan seluruh layar lobby
-            if (lobbyPanel != null) lobbyPanel.SetActive(false);
+            // Host memuat GameplayScene untuk dirinya dan seluruh Client yang bergabung
+            NetworkManager.Singleton.SceneManager.LoadScene("Gameplay", LoadSceneMode.Single);
         }
         else
         {
@@ -95,8 +96,9 @@ public class NetworkManagerUI : MonoBehaviour
 
         if (NetworkManager.Singleton.StartClient())
         {
-            // Berhasil connect, sembunyikan seluruh layar lobby
-            if (lobbyPanel != null) lobbyPanel.SetActive(false);
+            // Client tidak perlu LoadScene manual; Netcode otomatis menyinkronkan scene Host
+            statusText.text = "> CONNECTED! WAITING FOR OPERATOR...";
+            statusText.color = Color.green;
         }
         else
         {

@@ -2,6 +2,7 @@ using System.Collections;
 using System.Text;
 using UnityEngine;
 using UnityEngine.Networking;
+using UnityEngine.SceneManagement;
 using TMPro;
 
 // Struktur Data untuk mengirim dan menerima JSON
@@ -78,17 +79,14 @@ public class AuthManager : MonoBehaviour
             {
                 AuthResponse resp = JsonUtility.FromJson<AuthResponse>(request.downloadHandler.text);
                 
-                // SIMPAN ID DAN USERNAME KE PLAYERPREFS
-                PlayerPrefs.SetInt("ACTIVE_USER_ID", resp.userId);
-                PlayerPrefs.SetString("ACTIVE_USERNAME", resp.username);
-                PlayerPrefs.Save();
+                // Simpan ke sesi RAM instance ini
+                ScoreManager.ActiveUserId = resp.userId;
+                ScoreManager.ActiveUsername = resp.username;
 
                 statusText.text = "Berhasil!";
                 statusText.color = Color.green;
 
-                // Pindah ke Main Menu
-                loginPanel.SetActive(false);
-                mainMenuPanel.SetActive(true);
+                SceneManager.LoadScene("Main Menu");
             }
             else
             {
