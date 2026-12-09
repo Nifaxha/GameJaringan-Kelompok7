@@ -20,6 +20,7 @@ public class GameManager : NetworkBehaviour
 
     [Header("Match Settings")]
     [SerializeField] private float countdownTimer = 3f;
+    [SerializeField] private string nextLevelSceneName = "";
 
     [Header("UI References")]
     [SerializeField] private TextMeshProUGUI timerText;
@@ -55,6 +56,10 @@ public class GameManager : NetworkBehaviour
         if (IsServer)
         {
             NetworkManager.Singleton.OnClientConnectedCallback += OnClientConnected;
+            if (NetworkManager.Singleton.ConnectedClientsList.Count >= 2 && gameState.Value == State.WaitingForPlayers)
+            {
+                gameState.Value = State.Countdown;
+            }
         }
     }
 
@@ -148,6 +153,18 @@ public class GameManager : NetworkBehaviour
     public void RunnerReachedMainframe()
     {
         if (!IsServer || gameState.Value != State.Gameplay) return;
+
+        if (!string.IsNullOrEmpty(nextLevelSceneName))
+        {
+            gameState.Value = State.GameOver;
+            if (TerminalManager.Instance != null)
+            {
+                TerminalManager.Instance.PrintLog($"<color=green>[Terminal] SECTOR CLEARED! Loading {nextLevelSceneName}...</color>");
+            }
+            NetworkManager.Singleton.SceneManager.LoadScene(nextLevelSceneName, UnityEngine.SceneManagement.LoadSceneMode.Single);
+            return;
+        }
+
         GameWin(); 
     }
 

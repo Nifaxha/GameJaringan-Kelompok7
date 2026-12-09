@@ -91,6 +91,12 @@ public class PlayerController : NetworkBehaviour
             animator.SetBool("IsGrounded", isOnGround);
         }
 
+        if (transform.position.y < -12f)
+        {
+            HitHazardServerRpc(10f);
+            RespawnRunner();
+        }
+
         if (Input.GetButtonDown("Jump") || Input.GetKeyDown(KeyCode.Space))
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
