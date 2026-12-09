@@ -5,6 +5,7 @@ using Unity.Netcode;
 public class TerminalManager : NetworkBehaviour
 {
     public static TerminalManager Instance { get; private set; }
+    private TerminalScanner currentPlatformZone;
 
     [Header("Terminal UI")]
     [SerializeField] private TMP_Text logText;
@@ -25,9 +26,13 @@ public class TerminalManager : NetworkBehaviour
     
     private void Awake()
     {
-        if (Instance == null) Instance = this;
+        Instance = this;
     }
 
+    public void RegisterPlatformZone(TerminalScanner scanner)
+    {
+        currentPlatformZone = scanner;
+    }
     public override void OnNetworkSpawn()
     {
         if (IsServer) // Terminal hanya berfungsi di layar Host (The Operator)
@@ -128,13 +133,16 @@ public class TerminalManager : NetworkBehaviour
         }
         else if (cmd == "spawn platform")
         {
-            SpawnPlatforms();
-            PlayEnvironmentSFXClientRpc("platform");
-            PrintLog("<color=green>[Terminal]</color> Executed: Hologram platform activated.");
-        }
-        else
-        {
-            PrintLog($"<color=red>[Terminal]</color> Syntax Error: '{cmd}' is not recognized.");
+            if (currentPlatformZone != null)
+            {
+                SpawnPlatforms();
+                PlayEnvironmentSFXClientRpc("platform");
+                PrintLog("<color=green>[Terminal]</color> Executed: Hologram platform activated.");
+            }
+            else
+            {
+                PrintLog("<color=yellow>[Terminal]</color> No hologram gap detected in Runner's current sector.");
+            }
         }
     }
 
@@ -166,11 +174,9 @@ public class TerminalManager : NetworkBehaviour
 
     private void SpawnPlatforms()
     {
-        // Mencari semua platform hologram dan menyalakannya
-        HologramPlatform[] platforms = FindObjectsByType<HologramPlatform>(FindObjectsSortMode.None);
-        foreach (HologramPlatform platform in platforms)
+        if (currentPlatformZone != null)
         {
-            platform.ActivatePlatform();
+            currentPlatformZone.ActivateZonePlatforms();
         }
     }
 

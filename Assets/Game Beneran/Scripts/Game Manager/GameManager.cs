@@ -1,5 +1,6 @@
 using System;
 using Unity.Netcode;
+using Unity.Netcode.Components;
 using UnityEngine;
 using TMPro;
 
@@ -21,6 +22,7 @@ public class GameManager : NetworkBehaviour
     [Header("Match Settings")]
     [SerializeField] private float countdownTimer = 3f;
     [SerializeField] private string nextLevelSceneName = "";
+    [SerializeField] private Transform runnerSpawnPoint;
 
     [Header("UI References")]
     [SerializeField] private TextMeshProUGUI timerText;
@@ -45,6 +47,9 @@ public class GameManager : NetworkBehaviour
             terminalPanel.SetActive(IsServer);
         }
 
+        // Pindahkan karakter ke RunnerSpawnPoint pada Server maupun Client (Owner)
+        MovePlayersToSpawnPoint();
+
         gameState.OnValueChanged += (oldState, newState) =>
         {
             OnGameStateChanged?.Invoke(newState);
@@ -63,12 +68,60 @@ public class GameManager : NetworkBehaviour
         }
     }
 
+    private void MovePlayersToSpawnPoint()
+    {
+        if (runnerSpawnPoint == null || NetworkManager.Singleton == null) return;
+
+        // 1. Jika menggunakan NetworkTransform standar (Server-Authoritative)
+        if (IsServer)
+        {
+            foreach (var client in NetworkManager.Singleton.ConnectedClientsList)
+            {
+                if (client.PlayerObject != null)
+                {
+                    TeleportPlayer(client.PlayerObject, runnerSpawnPoint.position);
+                }
+            }
+        }
+
+        // 2. Jika menggunakan ClientNetworkTransform (Owner/Client-Authoritative)
+        if (IsClient && NetworkManager.Singleton.SpawnManager != null)
+        {
+            NetworkObject localPlayer = NetworkManager.Singleton.SpawnManager.GetLocalPlayerObject();
+            if (localPlayer != null)
+            {
+                TeleportPlayer(localPlayer, runnerSpawnPoint.position);
+            }
+        }
+    }
+
+    private void TeleportPlayer(NetworkObject playerObj, Vector3 targetPosition)
+    {
+        // Reset kecepatan gerak/jatuh dari level sebelumnya
+        if (playerObj.TryGetComponent(out Rigidbody2D rb))
+        {
+            rb.linearVelocity = Vector2.zero;
+        }
+
+        playerObj.transform.position = targetPosition;
+
+        // Paksa sinkronisasi posisi instan tanpa interpolasi pada pihak yang memegang otoritas
+        if (playerObj.TryGetComponent(out NetworkTransform netTransform) && netTransform.CanCommitToTransform)
+        {
+            netTransform.Teleport(targetPosition, playerObj.transform.rotation, playerObj.transform.localScale);
+        }
+    }
+    
     public override void OnNetworkDespawn()
     {
         base.OnNetworkDespawn();
         systemTimer.OnValueChanged -= OnTimerChanged;
-    }
 
+        if (IsServer && NetworkManager.Singleton != null)
+        {
+            NetworkManager.Singleton.OnClientConnectedCallback -= OnClientConnected;
+        }
+    }
     private void OnTimerChanged(float previousValue, float newValue)
     {
         UpdateTimerUI(newValue);

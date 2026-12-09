@@ -22,10 +22,10 @@ EditorBuildSettings:
     guid: f3eff6823af939a49a2764123f78c00d
   - enabled: 1
     path: Assets/Game Beneran/Scenes/Gameplay_Level2.unity
-    guid: f04f604eb2fae8f46954b9813b515d70
-  - enabled: 1
+    guid: d905e6904557bab429ed46ddc4ecd92b
+  - enabled: 0
     path: Assets/Game Beneran/Scenes/Gameplay_Level3.unity
-    guid: 5de5df04e08991d4db0bc1faa1d70a4b
+    guid: 8a049bd764e30e64c9141482e9a640cf
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0

@@ -6,6 +6,10 @@ public class TerminalScanner : NetworkBehaviour
     [Header("Scanner Settings")]
     [Tooltip("Pesan yang akan muncul di layar Operator")]
     public string warningMessage = "WARNING: Obstacle detected ahead!";
+
+    [Header("Target Platforms (Khusus Area Ini)")]
+    [Tooltip("Masukkan HologramPlatform yang hanya muncul saat trigger ini dilewati")]
+    [SerializeField] private HologramPlatform[] targetPlatforms;
     
     private bool hasTriggered = false;
 
@@ -13,11 +17,32 @@ public class TerminalScanner : NetworkBehaviour
     {
         if (!IsServer) return;
 
-        if (!hasTriggered && collision.CompareTag("Player"))
+        if (collision.CompareTag("Player"))
         {
-            // Mencetak teks custom dari Inspector ke Terminal Operator
-            TerminalManager.Instance.PrintLog($"<color=red>[Terminal]</color> {warningMessage}");
-            hasTriggered = true; 
+            // Daftarkan area trigger ini sebagai zona platform aktif saat ini
+            if (targetPlatforms != null && targetPlatforms.Length > 0 && TerminalManager.Instance != null)
+            {
+                TerminalManager.Instance.RegisterPlatformZone(this);
+            }
+
+            if (!hasTriggered)
+            {
+                TerminalManager.Instance.PrintLog($"<color=red>[Terminal]</color> {warningMessage}");
+                hasTriggered = true; 
+            }
+        }
+    }
+
+    public void ActivateZonePlatforms()
+    {
+        if (targetPlatforms == null) return;
+
+        foreach (HologramPlatform platform in targetPlatforms)
+        {
+            if (platform != null)
+            {
+                platform.ActivatePlatform();
+            }
         }
     }
 }

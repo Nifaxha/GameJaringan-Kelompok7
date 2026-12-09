@@ -604,7 +604,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 736270364
+  GlobalObjectIdHash: 854246032
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -723,7 +723,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   ShowTopMostFoldoutHeaderGroup: 1
   moveSpeed: 8
-  jumpForce: 4
+  jumpForce: 5
   runSFX: {fileID: 8300000, guid: 6115c316c519ab14c9fecc4e83125dc8, type: 3}
   jumpSFX: {fileID: 8300000, guid: 396b6809c4b2c0148b2b51a7c93e77d5, type: 3}
 --- !u!70 &8067035070393981255
