@@ -8,6 +8,8 @@ public class PlayerController : NetworkBehaviour
     [SerializeField] private float moveSpeed = 8f;
     [SerializeField] private float jumpForce = 12f;
     private Rigidbody2D rb;
+    private SpriteRenderer spriteRenderer;
+    private Animator animator;
     private float horizontalInput;
 
     [Header("Runner System")]
@@ -28,6 +30,8 @@ public class PlayerController : NetworkBehaviour
         actionAudioSource = sources[1]; // Speaker 2 untuk lompat
 
         rb = GetComponent<Rigidbody2D>();
+        spriteRenderer = GetComponent<SpriteRenderer>();
+        animator = GetComponent<Animator>();
         currentCheckpoint = transform.position;
 
         // ==========================================
@@ -50,8 +54,8 @@ public class PlayerController : NetworkBehaviour
         else if (!IsServer && IsOwner) 
         {
             // --- POV THE RUNNER (CLIENT) ---
-            // 1. Wujud fisik tetap utuh untuk main parkour (Beri warna khusus jika mau)
-            GetComponent<SpriteRenderer>().color = Color.yellow;
+            // 1. Wujud fisik tetap utuh untuk main parkour (gunakan warna asli sprite)
+            if (spriteRenderer != null) spriteRenderer.color = Color.white;
             
             // 2. Pastikan layar CMD mati agar dunia 2D terlihat jelas
             if (GameManager.Instance != null && GameManager.Instance.terminalPanel != null)
@@ -73,6 +77,19 @@ public class PlayerController : NetworkBehaviour
         if (!IsOwner || IsServer) return;
 
         horizontalInput = Input.GetAxisRaw("Horizontal");
+
+        if (spriteRenderer != null)
+        {
+            if (horizontalInput > 0.01f) spriteRenderer.flipX = false;
+            else if (horizontalInput < -0.01f) spriteRenderer.flipX = true;
+        }
+
+        if (animator != null)
+        {
+            bool isOnGround = Mathf.Abs(rb.linearVelocity.y) < 0.05f;
+            animator.SetFloat("Speed", Mathf.Abs(horizontalInput));
+            animator.SetBool("IsGrounded", isOnGround);
+        }
 
         if (Input.GetButtonDown("Jump") || Input.GetKeyDown(KeyCode.Space))
         {
